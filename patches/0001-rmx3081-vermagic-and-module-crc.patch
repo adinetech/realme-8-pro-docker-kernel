@@ -1,0 +1,26 @@
+diff --git a/Makefile b/Makefile
+index da62b3d42..45578b139 100755
+--- a/Makefile
++++ b/Makefile
+@@ -1,7 +1,7 @@
+ # SPDX-License-Identifier: GPL-2.0
+ VERSION = 4
+ PATCHLEVEL = 14
+-SUBLEVEL = 181
++SUBLEVEL = 180
+ EXTRAVERSION =
+ NAME = Petit Gorille
+ 
+diff --git a/kernel/module.c b/kernel/module.c
+index 31c562345..aac9be5a6 100644
+--- a/kernel/module.c
++++ b/kernel/module.c
+@@ -1324,7 +1324,7 @@ static int check_version(const struct load_info *info,
+ bad_version:
+ 	pr_warn("%s: disagrees about version of symbol %s\n",
+ 	       info->name, symname);
+-	return 0;
++	return 1;
+ }
+ 
+ static inline int check_modstruct_version(const struct load_info *info,
