@@ -72,7 +72,7 @@ docker run --rm -it -v rmx3081_src:/src -v "$PWD":/work rmx3081-builder bash -c 
 '
 ```
 
-*(Back up your stock `boot.img` and `dtbo.img` with SHA256 verification before flashing anything!)*
+*(Back up your stock `boot.img` and `dtbo.img` with SHA256 verification before flashing anything! To keep root + `service.d`, repack `Image.gz-dtb` onto your Magisk-patched `boot.img` using `magiskboot` — or repack onto stock `boot.img` and patch with the Magisk app afterwards.)*
 
 ---
 
