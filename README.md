@@ -1,81 +1,174 @@
-# Realme 8 Pro (`RMX3081` / SM7125) — Native Docker & Linux Kernel
+<div align="center">
 
-Unrestricted `4.14.180-perf+` kernel configuration, surgical patches, Docker build environment, and Magisk `service.d` startup script for running **native ARM64 Docker (`overlay2`) + Debian 12** alongside Android 13 on the **Realme 8 Pro** (Snapdragon 720G / `SM7125`).
+<img src="docs/assets/banner.svg" alt="Realme 8 Pro Native Docker Kernel banner" width="100%"/>
 
-> **Full write-up:** [Running Native Docker & Linux on Android: Compiling a Custom Qualcomm Snapdragon Kernel](https://adinetech.com/blog/native-docker-linux-android-snapdragon/)
+# Realme 8 Pro Native Docker Kernel
 
----
+**Native ARM64 Docker on stock Android 13 — no `proot`, no VM, no giving up Android.**
 
-## What This Enables (on Stock Realme UI 4.0 / Android 13)
+[![License](https://img.shields.io/github/license/adinetech/realme-8-pro-docker-kernel)](LICENSE)
+[![Device](https://img.shields.io/badge/device-RMX3081-blue)](https://github.com/adinetech/realme-8-pro-docker-kernel)
+[![Android](https://img.shields.io/badge/Android-13-3DDC84?logo=android&logoColor=white)](https://github.com/adinetech/realme-8-pro-docker-kernel)
+[![Kernel](https://img.shields.io/badge/kernel-4.14.180--perf%2B-orange)](https://github.com/adinetech/realme-8-pro-docker-kernel)
+[![Docker](https://img.shields.io/badge/Docker-24.x-2496ED?logo=docker&logoColor=white)](https://github.com/adinetech/realme-8-pro-docker-kernel)
 
-- **Native Docker (`dockerd` 24.x + `overlay2`)** — no `proot`, no VM overhead
-- **In-kernel WireGuard (`CONFIG_WIREGUARD=y`)**, **TCP BBR** default, **eBPF + JIT**, `NF_TABLES`, `TPROXY`, `MACVLAN`, `VXLAN`
-- **Filesystems & ZRAM:** `OVERLAY_FS`, `BTRFS`, `SQUASHFS`, `FUSE`, `CIFS` (SMB3.1.1), `NFS` (v3/v4), `NBD`, and `ZSTD` for 6 GB ZRAM
-- **Memory & Telemetry:** `KSM` and `PSI` (strip `cgroup_disable=pressure` from `boot.img` cmdline)
-- **USB Gadgets & Hardware:** ConfigFS (`MASS_STORAGE`, `NCM`, `RNDIS`, `ECM`, `ACM`, `F_HID`, `UVC`), USB serial (`CH341`, `CP210X`, `FTDI_SIO`), `MAC80211`
-- **Full stock Android compatibility:** Wi-Fi (`qca_cld3_wlan.ko`), ADSP audio, cameras, optical fingerprint, SuperDart charging, and Magisk 30.7 keep working natively
+[Build guide](docs/BUILD.md) · [Install](docs/INSTALL.md) · [Networking](docs/NETWORKING.md) · [Verification](docs/VERIFICATION.md) · [Troubleshooting](docs/TROUBLESHOOTING.md)
 
----
+[Full blog write-up](https://adinetech.com/blog/native-docker-linux-android-snapdragon/)
 
-## Repo Layout
+</div>
+
+> [!WARNING]
+> **This is a device-specific kernel project, not a generic Android Docker installer.**
+> It targets the **Realme 8 Pro (`RMX3081`)** on **Realme UI 4.0 / Android 13, `RMX3081_11_F.10`**.
+> Flashing a kernel or boot image can soft-brick your phone. Back up `boot` and `dtbo`, keep a known-good image, and verify every image before flashing. Use at your own risk.
+
+## What this is
+
+A small, documented collection of the pieces needed to run **native ARM64 Docker** on the Realme 8 Pro while keeping the stock Android vendor stack:
+
+- An **unrestricted `4.14.180-perf+` kernel configuration** built from `android_kernel_realme_nasha`.
+- A **surgical compatibility patch** that lets the source tree report `4.14.180` and coexist with Realme's stock `4.14.180` vendor modules.
+- A reproducible **Clang/LLD build environment** and `magiskboot` repack workflow.
+- A **Magisk `service.d` boot script** for Docker, cgroup v1, kernel tuning, and Android-aware bridge networking.
+- A practical **Debian 12 / Docker 24.x** setup with `overlay2` on F2FS.
+
+No VM, no `proot`, and no replacement of Android's userspace.
+
+## Verified hardware and software
+
+| Component | Tested configuration |
+|:---|:---|
+| Device | Realme 8 Pro, `RMX3081` |
+| SoC | Qualcomm Snapdragon 720G / `SM7125` |
+| Android | Realme UI 4.0, Android 13 |
+| Build | `RMX3081_11_F.10`, security patch `2024-04-05` |
+| Kernel | `4.14.180-perf+` (`nasha_unrestricted`) |
+| Toolchain | Android Clang `r383902`, LLD |
+| Container runtime | Docker `24.0.6-ce`, containerd `1.6.21`, runc `1.6.0` |
+| Storage | `overlay2` on F2FS |
+| Container userspace | Debian 12 (`bookworm`), ARM64 |
+| Networking | Default and custom Docker bridges on Wi-Fi; host networking |
+
+See [VERIFICATION.md](docs/VERIFICATION.md) for the actual smoke-test matrix and known warnings.
+
+## Architecture
 
 ```text
-├── Dockerfile                                    # Ubuntu 22.04 + Android Clang r383902 + GCC 4.9 + wireguard-linux-compat
-├── configs/
-│   ├── unrestricted.fragment                     # Kernel config fragment merged over stock /proc/config.gz
-│   └── nasha_unrestricted.config                 # Ready-to-build .config for android_kernel_realme_nasha
-├── patches/
-│   └── 0001-rmx3081-vermagic-and-module-crc.patch  # SUBLEVEL=180 + relaxed module CRC check for stock /vendor/lib/modules/*.ko
-└── scripts/
-    ├── build.sh                                  # Reproducible Clang + ld.lld build script
-    └── 99-appliance.sh                           # Magisk /data/adb/service.d/ boot script (2.32 GHz unlock + unshare -m dockerd)
+┌─────────────────────────────────────────────────────────────┐
+│ Android 13 / Realme UI 4.0 (stock vendor userspace)         │
+│                                                             │
+│  Magisk service.d                                           │
+│  ├── kernel / memory / performance tuning                   │
+│  ├── dockerd-up                                             │
+│  │   └── dockerd in a private cgroup v1 mount namespace     │
+│  └── Android bridge networking                              │
+│      ├── NAT: Docker subnet → wlan0                         │
+│      ├── FORWARD rules for docker0 and br-*                 │
+│      └── policy rules for Android's Wi-Fi routing table     │
+│                                                             │
+│        Docker bridge(s) ── Debian / your containers         │
+└─────────────────────────────────────────────────────────────┘
 ```
 
----
+## What you get
 
-## Key Gotchas Solved
+- **Native ARM64 Docker** with `overlay2`; no emulation layer or VM.
+- **Working Docker bridge networking on Wi-Fi**, including Docker-created `br-*` networks, plus host networking.
+- **Container primitives:** user/PID/net/IPC/UTS namespaces, cgroups, cgroup devices/pids, overlayfs, veth, bridge, and `binfmt_misc`.
+- **In-kernel WireGuard**, TCP BBR, eBPF/JIT, `NF_TABLES`, TPROXY, MACVLAN/IPVLAN/VXLAN, and IP sets.
+- **Filesystem support:** Btrfs, EROFS, F2FS, FUSE, CIFS/SMB3.1.1, NFSv3/v4, NBD, SquashFS, and Zstandard.
+- **USB gadget/serial support:** ConfigFS, UVC, HID, mass storage, NCM/RNDIS/ECM/ACM, CH341, CP210X, and FTDI.
+- **Stock Android hardware compatibility** through the original `4.14.180` vendor modules: Wi-Fi, audio, cameras, fingerprint, charging, and Magisk.
 
-1. **Realme `abl` Bootloader (`fastboot boot` + `AVBf`):**
-   - `fastboot boot` is compiled out (`FAILED (remote: 'unknown command')`), and flashing a raw `boot.img` without the OEM `AVBf` VBMETA footer triggers the *"image has been destroyed"* screen.
-   - **Fix:** Always unpack/repack your stock (or Magisk-patched) `boot.img` using `magiskboot unpack` / `magiskboot repack` so the Magisk ramdisk, stock DTB, and `AVBf` VBMETA footer stay intact.
-2. **Kernel Source & One-Digit `vermagic` Hang:**
-   - Built from [`perilouspike/android_kernel_realme_nasha`](https://github.com/perilouspike/android_kernel_realme_nasha) (`4.14.181`, Oplus symlinks fixed in-tree) inside a **case-sensitive `ext4` Docker volume** (macOS APFS breaks on `xt_DSCP.c` vs `xt_dscp.c`).
-   - Stock `/vendor/lib/modules/*.ko` require `vermagic=4.14.180-perf+`. Applying `patches/0001-rmx3081-vermagic-and-module-crc.patch` sets `SUBLEVEL = 180` and lets `check_version()` warn instead of rejecting minor symbol CRC differences.
-3. **`runc` `BPF_CGROUP_DEVICE` Failed on Android 13 + Kernel 4.14:**
-   - Android mounts `cgroup2` on `/sys/fs/cgroup`, causing `runc` to attempt `BPF_CGROUP_DEVICE` (which requires Linux 4.15+).
-   - **Fix:** `scripts/99-appliance.sh` launches `dockerd` inside `unshare -m` with a private `cgroup v1` `devices` + `pids` mount namespace while Android keeps its `cgroup2` view untouched.
-4. **Realme Perf HAL Secret `1.84 GHz` CPU Cap:**
-   - `vendor.qti.hardware.perf@2.2-service` quietly re-clamps `policy6` (2× Kryo 465 Gold, rated `2.32 GHz`) down to `1.84 GHz`.
-   - **Fix:** `scripts/99-appliance.sh` sets `2323200` on `msm_performance` + `policy6/scaling_max_freq` and `chmod 444` locks both sysfs nodes.
+## Quick start
 
----
+### 1. Build the kernel
 
-## Quick Build Guide
-
-```sh
-# 1. Build the toolchain container
+```bash
+git clone https://github.com/adinetech/realme-8-pro-docker-kernel.git
+cd realme-8-pro-docker-kernel
 docker build -t rmx3081-builder .
-
-# 2. Create a case-sensitive ext4 volume (required on macOS/Windows)
 docker volume create rmx3081_src
-
-# 3. Clone kernel source inside the volume, apply patch, wire WireGuard, and build
-docker run --rm -it -v rmx3081_src:/src -v "$PWD":/work rmx3081-builder bash -c '
-  git clone --depth=1 https://github.com/perilouspike/android_kernel_realme_nasha /src/nasha
-  cd /src/nasha
-  git apply /work/patches/0001-rmx3081-vermagic-and-module-crc.patch
-  cp -r /opt/wireguard-linux-compat/src net/wireguard
-  sed -i "s|net/ipv4/netfilter/|net/wireguard/\nobj-\$(CONFIG_WIREGUARD) += wireguard/|" net/Makefile 2>/dev/null || true
-  mkdir -p /src/out_nasha
-  cp /work/configs/nasha_unrestricted.config /src/out_nasha/.config
-  bash /work/scripts/build.sh
-'
 ```
 
-*(Back up your stock `boot.img` and `dtbo.img` with SHA256 verification before flashing anything! To keep root + `service.d`, repack `Image.gz-dtb` onto your Magisk-patched `boot.img` using `magiskboot` — or repack onto stock `boot.img` and patch with the Magisk app afterwards.)*
+See [BUILD.md](docs/BUILD.md) for the full build command and output location.
 
----
+### 2. Back up and repack your boot image
+
+Back up `boot` and `dtbo` before touching anything. Use `magiskboot unpack` / `magiskboot repack` to replace the kernel while preserving the Magisk ramdisk, stock DTB, and AVB footer. Full instructions and safety notes are in [INSTALL.md](docs/INSTALL.md).
+
+### 3. Install the runtime scripts
+
+Install `scripts/dockerd-up` into Termux and `scripts/99-appliance.sh` into `/data/adb/service.d/`. The boot script handles cgroup setup, NAT, forwarding, policy routing, and optional container auto-start.
+
+### 4. Verify Docker
+
+```bash
+# In Termux, as root:
+docker version
+docker info | grep -E 'Storage Driver|Cgroup Driver|Cgroup Version'
+docker run --rm hello-world
+docker run --rm -it debian:bookworm bash
+```
+
+For bridge-network verification, custom networks, and Android-specific troubleshooting, see [NETWORKING.md](docs/NETWORKING.md) and [TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md).
+
+## Important limitations
+
+- This is still a **4.14 downstream kernel** designed for stock Android vendor compatibility. It is not a mainline/GKI upgrade.
+- The kernel source is `4.14.181`; the patch changes `SUBLEVEL` to `180` and relaxes symbol-version checks for stock modules. Random kernels and vendor modules may not mix safely.
+- Docker reports no CPU CFS quota/period support, so `--cpus` limits may not be enforced. blkio throttling is also unavailable. Memory and PID limit tests passed.
+- The supplied networking rules target **Wi-Fi (`wlan0`)** and Docker's default `172.16.0.0/12` address range. Mobile data or custom subnets need corresponding rules.
+- The boot script includes optional performance, ZRAM, and container auto-start settings. Review them before installing.
+
+## Repository layout
+
+```text
+.
+├── .github/                  # issue and PR templates
+├── configs/
+│   ├── nasha_unrestricted.config  # ready-to-build kernel .config
+│   └── unrestricted.fragment      # config fragment for merges
+├── docs/
+│   ├── BUILD.md              # kernel build environment and output
+│   ├── INSTALL.md            # backup, repack, flash, runtime install
+│   ├── NETWORKING.md         # Android NAT and policy-routing fix
+│   ├── TROUBLESHOOTING.md    # common failure modes
+│   └── VERIFICATION.md       # device smoke tests and warnings
+├── patches/
+│   └── 0001-rmx3081-vermagic-and-module-crc.patch
+├── scripts/
+│   ├── 99-appliance.sh       # Magisk post-boot tuning + Docker setup
+│   ├── build.sh              # Clang/LLD kernel build
+│   └── dockerd-up           # cgroup-v1 daemon launcher
+├── Dockerfile                # Ubuntu 22.04 build environment
+├── CHANGELOG.md
+├── CONTRIBUTING.md
+├── SECURITY.md
+└── LICENSE
+```
+
+## Documentation
+
+- **[BUILD.md](docs/BUILD.md)** — build the kernel and locate `Image.gz-dtb`.
+- **[INSTALL.md](docs/INSTALL.md)** — back up, repack, flash, and install the runtime.
+- **[NETWORKING.md](docs/NETWORKING.md)** — how Docker bridge networking works on Android.
+- **[TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md)** — bootloops, cgroups, permissions, DNS, and NAT.
+- **[VERIFICATION.md](docs/VERIFICATION.md)** — what was tested on real hardware.
+
+## Contributing
+
+Contributions are welcome, especially test reports on the exact supported build, documentation fixes, and carefully scoped kernel/config improvements. Please read [CONTRIBUTING.md](CONTRIBUTING.md) first. Do not post credentials, Tailscale auth URLs, device serials, or private network details.
+
+## Security
+
+This project requires root and modifies low-level device behavior. See [SECURITY.md](SECURITY.md) for safe reporting and credential-handling guidance.
 
 ## License
 
 MIT — see [LICENSE](LICENSE). Kernel source patches follow GPL-2.0.
+
+## Related project
+
+[realme-8-pro-mainline](https://github.com/adinetech/realme-8-pro-mainline) is a separate, experimental mainline Linux bring-up. It is not required for this Android Docker setup, and its hardware support status is different.

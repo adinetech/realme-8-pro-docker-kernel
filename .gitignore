@@ -1,3 +1,28 @@
 .DS_Store
+Thumbs.db
+
+# Build output and local images
 out/
 *.img
+*.img.sha256
+*.zip
+*.tar
+*.tar.gz
+
+# Local configuration and secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+secrets/
+tailscaled.state
+*.log
+*.pid
+
+# Editor/OS noise
+.idea/
+.vscode/
+*.swp
+*.swo

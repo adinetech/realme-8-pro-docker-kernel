@@ -1,0 +1,31 @@
+name: Feature or documentation request
+description: Suggest an improvement to the setup, scripts, or docs
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem or use case
+      description: What are you trying to run or improve?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed change
+      description: Keep Android-specific constraints in mind
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered
+  - type: checkboxes
+    id: scope
+    attributes:
+      label: Scope
+      options:
+        - label: This is specific to RMX3081 / SM7125
+        - label: This is generic Docker-on-Android work
+        - label: This also affects the separate mainline project

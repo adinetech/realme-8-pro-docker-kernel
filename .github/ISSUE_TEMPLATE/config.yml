@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Build and installation guide
+    url: https://github.com/adinetech/realme-8-pro-docker-kernel/blob/main/docs/INSTALL.md
+    about: Read this before reporting a boot or installation problem.
+  - name: Docker networking guide
+    url: https://github.com/adinetech/realme-8-pro-docker-kernel/blob/main/docs/NETWORKING.md
+    about: Check the Android NAT and policy-routing requirements.

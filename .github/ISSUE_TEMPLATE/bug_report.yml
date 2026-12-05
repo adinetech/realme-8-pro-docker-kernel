@@ -1,0 +1,64 @@
+name: Bug report
+description: Report a reproducible problem on the supported device/firmware
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting. Remove passwords, serials, auth URLs, and private network details before submitting.
+  - type: input
+    id: device
+    attributes:
+      label: Device and build
+      description: e.g. RMX3081, RMX3081_11_F.10, Android 13
+      placeholder: RMX3081 / RMX3081_11_F.10 / Android 13
+    validations:
+      required: true
+  - type: input
+    id: kernel
+    attributes:
+      label: Kernel version
+      description: Output of `uname -a`
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - Kernel build
+        - Boot image / flashing
+        - Docker daemon / cgroups
+        - Docker networking
+        - Storage / overlay2
+        - Documentation
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Reproduction steps
+      description: Include the exact commands used
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual behavior and logs
+      description: Include relevant errors; review logs for secrets first
+      render: shell
+    validations:
+      required: true
+  - type: textarea
+    id: context
+    attributes:
+      label: Additional context
+      description: Docker version, Magisk version, whether host/bridge/custom networking is affected

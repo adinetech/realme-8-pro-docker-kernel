@@ -1,0 +1,49 @@
+#!/data/data/com.termux/files/usr/bin/sh
+# Start native Docker in a private cgroup v1 mount namespace.
+# Install as: /data/data/com.termux/files/usr/bin/dockerd-up
+#
+# Docker's own NAT is disabled because Android's policy routing needs extra
+# rules. scripts/99-appliance.sh installs those rules after this script runs.
+
+TERMUX_PREFIX="${TERMUX_PREFIX:-/data/data/com.termux/files/usr}"
+SOCK="${DOCKER_SOCK:-$TERMUX_PREFIX/var/run/docker.sock}"
+DOCKER_BIN="$TERMUX_PREFIX/bin/docker"
+
+if [ "$(id -u)" != "0" ]; then
+  exec su -c "$0"
+fi
+
+export PATH="$TERMUX_PREFIX/bin:/system/bin:/system/xbin"
+
+if DOCKER_HOST="unix://$SOCK" "$DOCKER_BIN" info >/dev/null 2>&1; then
+  chmod 666 "$SOCK" 2>/dev/null || true
+  echo "dockerd already running"
+  exit 0
+fi
+
+# Clean up stale daemon state only when the socket is not answering.
+for p in $(pidof dockerd containerd); do
+  kill -9 "$p" 2>/dev/null || true
+done
+rm -f "$TERMUX_PREFIX/var/run/docker.pid" \
+  "$TERMUX_PREFIX/var/run/docker/containerd/containerd.pid"
+
+nohup unshare -m /system/bin/sh -c '
+  mount -t tmpfs -o mode=755 tmpfs /sys/fs/cgroup
+  mkdir -p /sys/fs/cgroup/devices /sys/fs/cgroup/pids
+  mount -t cgroup -o devices cgroup /sys/fs/cgroup/devices
+  mount -t cgroup -o pids cgroup /sys/fs/cgroup/pids
+  exec dockerd --iptables=false --ip-masq=false
+' >/data/local/tmp/dockerd.log 2>&1 </dev/null &
+
+for _ in 1 2 3 4 5 6 7 8 9 10 11 12; do
+  if DOCKER_HOST="unix://$SOCK" "$DOCKER_BIN" info >/dev/null 2>&1; then
+    chmod 666 "$SOCK" 2>/dev/null || true
+    echo "dockerd started"
+    exit 0
+  fi
+  sleep 1
+done
+
+echo "dockerd failed to start; check /data/local/tmp/dockerd.log" >&2
+exit 1

@@ -1,0 +1,32 @@
+name: lint
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  shell:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install ShellCheck
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y shellcheck
+
+      - name: Check shell syntax
+        run: |
+          bash -n scripts/build.sh
+          sh -n scripts/99-appliance.sh
+          sh -n scripts/dockerd-up
+
+      - name: Run ShellCheck
+        run: |
+          shellcheck -s bash scripts/build.sh
+          shellcheck -s sh scripts/99-appliance.sh
+          shellcheck -s sh scripts/dockerd-up
+
+      - name: Check whitespace
+        run: git diff --check
