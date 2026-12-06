@@ -29,6 +29,8 @@ Review output carefully before posting; a routing dump can reveal local network 
 - Use POSIX/Android `sh` syntax for `scripts/99-appliance.sh` and `scripts/dockerd-up`; use Bash for `scripts/build.sh`.
 - Avoid hardcoded personal paths, container names, credentials, and network addresses.
 - Test shell scripts with `sh -n`/`bash -n` and, when available, `shellcheck`.
+- Run `bash scripts/verify-config.sh configs/nasha_unrestricted.config` after config changes.
+- Credit upstream kernel changes and link to the relevant Nasha commit/PR; do not present upstream work as original to this repository.
 
 ## Testing expectations
 

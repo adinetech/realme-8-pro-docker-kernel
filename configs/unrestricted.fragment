@@ -1,5 +1,8 @@
 # Unrestricted 4.14.180-perf+ fragment for RMX3081_11_F.10
 # Merged on top of device_dump/stock_RMX3081_F10_config
+#
+# Upstream kernel source: https://github.com/perilouspike/android_kernel_realme_nasha
+# The fragment and compatibility patch in this repository are project-specific.
 
 # --- 0. Module Loading & Stock Compatibility ---
 # Allow loading unsigned/resigned vendor modules if needed; preserve -perf+ vermagic

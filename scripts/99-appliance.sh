@@ -1,4 +1,5 @@
 #!/system/bin/sh
+# SPDX-License-Identifier: MIT
 # Magisk post-boot script for native Docker on the Realme 8 Pro.
 # Install as: /data/adb/service.d/99-appliance.sh
 #

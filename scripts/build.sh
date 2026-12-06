@@ -1,4 +1,6 @@
 #!/usr/bin/env bash
+# SPDX-License-Identifier: MIT
+# Upstream kernel: https://github.com/perilouspike/android_kernel_realme_nasha
 set -euo pipefail
 
 export PATH="/opt/toolchains/clang-r383902/bin:/opt/toolchains/aarch64-linux-android-4.9/bin:$PATH"

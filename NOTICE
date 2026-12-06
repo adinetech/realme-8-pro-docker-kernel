@@ -1,0 +1,18 @@
+Copyright and licensing notice
+=============================
+
+The original shell scripts, configuration files, documentation, and other
+project-specific material in this repository are provided under the MIT
+License in LICENSE.
+
+The kernel compatibility patch and any derivative kernel source are subject
+to the GNU General Public License, version 2 (GPL-2.0), consistent with the
+Linux kernel source from which they are derived.
+
+Upstream projects are not relicensed by this repository. Their source files,
+binaries, configurations, and trademarks remain under their respective
+licenses and ownership. See CREDITS.md for attribution and source links.
+
+No warranty is provided. Flashing kernels and boot images, and running
+privileged containers on a mobile device, can cause data loss, bootloops, or
+other damage. You are responsible for reviewing the code and keeping backups.

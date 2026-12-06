@@ -19,14 +19,19 @@ jobs:
       - name: Check shell syntax
         run: |
           bash -n scripts/build.sh
+          bash -n scripts/verify-config.sh
           sh -n scripts/99-appliance.sh
           sh -n scripts/dockerd-up
 
       - name: Run ShellCheck
         run: |
           shellcheck -s bash scripts/build.sh
+          shellcheck -s bash scripts/verify-config.sh
           shellcheck -s sh scripts/99-appliance.sh
           shellcheck -s sh scripts/dockerd-up
+
+      - name: Verify kernel config
+        run: bash scripts/verify-config.sh configs/nasha_unrestricted.config
 
       - name: Check whitespace
         run: git diff --check

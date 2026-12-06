@@ -1,13 +1,12 @@
 <div align="center">
 
-<img src="docs/assets/banner.svg" alt="Realme 8 Pro Native Docker Kernel banner" width="100%"/>
-
 # Realme 8 Pro Native Docker Kernel
 
 **Native ARM64 Docker on stock Android 13 — no `proot`, no VM, no giving up Android.**
 
 [![License](https://img.shields.io/github/license/adinetech/realme-8-pro-docker-kernel)](LICENSE)
 [![Device](https://img.shields.io/badge/device-RMX3081-blue)](https://github.com/adinetech/realme-8-pro-docker-kernel)
+[![Kernel source](https://img.shields.io/badge/kernel%20source-Nasha-181717?logo=github)](https://github.com/perilouspike/android_kernel_realme_nasha)
 [![Android](https://img.shields.io/badge/Android-13-3DDC84?logo=android&logoColor=white)](https://github.com/adinetech/realme-8-pro-docker-kernel)
 [![Kernel](https://img.shields.io/badge/kernel-4.14.180--perf%2B-orange)](https://github.com/adinetech/realme-8-pro-docker-kernel)
 [![Docker](https://img.shields.io/badge/Docker-24.x-2496ED?logo=docker&logoColor=white)](https://github.com/adinetech/realme-8-pro-docker-kernel)
@@ -22,6 +21,8 @@
 > **This is a device-specific kernel project, not a generic Android Docker installer.**
 > It targets the **Realme 8 Pro (`RMX3081`)** on **Realme UI 4.0 / Android 13, `RMX3081_11_F.10`**.
 > Flashing a kernel or boot image can soft-brick your phone. Back up `boot` and `dtbo`, keep a known-good image, and verify every image before flashing. Use at your own risk.
+
+> **Upstream credit:** this project is built on [perilouspike/android_kernel_realme_nasha](https://github.com/perilouspike/android_kernel_realme_nasha). The Nasha tree provides the kernel and device support; this repository provides the configuration, compatibility patch, build/runtime scripts, and documentation. Huge thanks to **Perilouspike** and all upstream kernel contributors. See [CREDITS.md](CREDITS.md).
 
 ## What this is
 
@@ -126,7 +127,7 @@ For bridge-network verification, custom networks, and Android-specific troublesh
 
 ```text
 .
-├── .github/                  # issue and PR templates
+├── .github/                  # issue/PR templates + CI lint
 ├── configs/
 │   ├── nasha_unrestricted.config  # ready-to-build kernel .config
 │   └── unrestricted.fragment      # config fragment for merges
@@ -137,14 +138,20 @@ For bridge-network verification, custom networks, and Android-specific troublesh
 │   ├── TROUBLESHOOTING.md    # common failure modes
 │   └── VERIFICATION.md       # device smoke tests and warnings
 ├── patches/
-│   └── 0001-rmx3081-vermagic-and-module-crc.patch
+│   ├── 0001-rmx3081-vermagic-and-module-crc.patch
+│   └── README.md             # patch scope and upstream source
 ├── scripts/
 │   ├── 99-appliance.sh       # Magisk post-boot tuning + Docker setup
 │   ├── build.sh              # Clang/LLD kernel build
-│   └── dockerd-up           # cgroup-v1 daemon launcher
+│   ├── dockerd-up           # cgroup-v1 daemon launcher
+│   └── verify-config.sh      # required kernel-config checks
+├── .dockerignore
+├── .gitignore
 ├── Dockerfile                # Ubuntu 22.04 build environment
 ├── CHANGELOG.md
 ├── CONTRIBUTING.md
+├── CREDITS.md                # upstream attribution and scope
+├── NOTICE                    # licensing boundaries
 ├── SECURITY.md
 └── LICENSE
 ```
@@ -165,9 +172,15 @@ Contributions are welcome, especially test reports on the exact supported build,
 
 This project requires root and modifies low-level device behavior. See [SECURITY.md](SECURITY.md) for safe reporting and credential-handling guidance.
 
+## Credits
+
+The kernel foundation is [perilouspike/android_kernel_realme_nasha](https://github.com/perilouspike/android_kernel_realme_nasha), including its device support and Oplus symlink cleanup. This project would not be possible without that work or the upstream Linux, Qualcomm, Realme, and Oplus contributors behind it.
+
+See [CREDITS.md](CREDITS.md) for the full list of projects used, what this repository actually adds, and licensing notes.
+
 ## License
 
-MIT — see [LICENSE](LICENSE). Kernel source patches follow GPL-2.0.
+MIT for the original scripts, configuration, and documentation in this repository — see [LICENSE](LICENSE). Kernel source patches are GPL-2.0; upstream projects retain their own licenses. See [CREDITS.md](CREDITS.md) for details.
 
 ## Related project
 

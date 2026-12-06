@@ -1,4 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/sh
+# SPDX-License-Identifier: MIT
 # Start native Docker in a private cgroup v1 mount namespace.
 # Install as: /data/data/com.termux/files/usr/bin/dockerd-up
 #
